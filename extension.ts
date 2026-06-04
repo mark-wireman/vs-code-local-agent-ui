@@ -32,14 +32,32 @@ function updateStatusBar(agent: AgentDefinition | undefined): void {
 
 // ── Activation ─────────────────────────────────────────────────────────────────
 export function activate(context: vscode.ExtensionContext) {
-  console.log('Copilot Code Reviewer extension activated');
+  console.log('Local Agent Studio extension activated');
 
-  // Status bar item
+  // Status bar item — agent picker (right side)
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   statusBarItem.command = 'copilot-reviewer.selectAgent';
   updateStatusBar(undefined);
   statusBarItem.show();
   context.subscriptions.push(statusBarItem);
+
+  // Status bar item — open Studio (right side, higher priority so it's leftmost of our two)
+  const openStudioItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 101);
+  openStudioItem.text = '$(comment-discussion) Agent Studio';
+  openStudioItem.tooltip = 'Open Local Agent Studio';
+  openStudioItem.command = 'copilot-reviewer.openPanel';
+  openStudioItem.show();
+  context.subscriptions.push(openStudioItem);
+
+  // Sidebar view: empty tree provider so the activity-bar icon renders and the
+  // viewsWelcome buttons (defined in package.json) are shown.
+  const homeProvider: vscode.TreeDataProvider<never> = {
+    getTreeItem: () => { throw new Error('no items'); },
+    getChildren: () => [],
+  };
+  context.subscriptions.push(
+    vscode.window.registerTreeDataProvider('copilot-reviewer.home', homeProvider)
+  );
 
   // Register @reviewer chat participant
   createReviewerParticipant(context);
@@ -53,10 +71,10 @@ export function activate(context: vscode.ExtensionContext) {
         setActiveAgent(choice);
         vscode.window.showInformationMessage(
           `Agent set to: ${choice.name}`,
-          'Open Review Panel'
+          'Open Studio'
         ).then(action => {
-          if (action === 'Open Review Panel') {
-            ReviewPanel.createOrShow(context.extensionUri);
+          if (action === 'Open Studio') {
+            ReviewPanel.createOrShow(context.extensionUri, context);
           }
         });
         ReviewPanel.currentPanel?.refreshAgent(choice);
@@ -67,7 +85,7 @@ export function activate(context: vscode.ExtensionContext) {
   // Command: Open Webview Panel
   context.subscriptions.push(
     vscode.commands.registerCommand('copilot-reviewer.openPanel', () => {
-      ReviewPanel.createOrShow(context.extensionUri);
+      ReviewPanel.createOrShow(context.extensionUri, context);
     })
   );
 
@@ -94,7 +112,7 @@ export function activate(context: vscode.ExtensionContext) {
         ? editor.document.getText()
         : editor.document.getText(selection);
 
-      ReviewPanel.createOrShow(context.extensionUri);
+      ReviewPanel.createOrShow(context.extensionUri, context);
       ReviewPanel.currentPanel?.startReview(
         code,
         editor.document.languageId,

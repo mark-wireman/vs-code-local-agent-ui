@@ -169,7 +169,7 @@ export function createReviewerParticipant(context: vscode.ExtensionContext) {
 
     // ── Follow-up buttons ───────────────────────────────────────────────────
     stream.button({ command: 'copilot-reviewer.selectAgent',  title: '$(sparkle) Change agent' });
-    stream.button({ command: 'copilot-reviewer.openPanel',    title: '$(preview) Open Review Panel' });
+    stream.button({ command: 'copilot-reviewer.openPanel',    title: '$(preview) Open Local Agent Studio' });
   };
 
   const participant = vscode.chat.createChatParticipant('copilot-reviewer.agent', handler);
